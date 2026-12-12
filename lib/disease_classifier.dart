@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show kDebugMode, debugPrint, compute;
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:image/image.dart' as image;
 import 'package:tflite_flutter/tflite_flutter.dart';
 
@@ -17,21 +18,59 @@ class DiseaseClassifier {
 
   static final DiseaseClassifier instance = DiseaseClassifier._();
   Interpreter? _interpreter;
+  Future<List<String>>? _labelsFuture;
   Future<void> _pending = Future<void>.value();
 
-  Future<DiseasePrediction> classify(
-    Uint8List imageBytes,
-    List<String> labels,
-  ) {
+  static const _expectedLabels = [
+    'Anthracnose',
+    'Brown Spot',
+    'Citrus Canker',
+    'Citrus Scab',
+    'HLB (Greening)',
+    'Healthy Fruit',
+    'Healthy Leaf',
+    'Melanose',
+    'Others',
+    'Sooty Mold',
+  ];
+
+  Future<DiseasePrediction> classify(Uint8List imageBytes) {
     // One interpreter is shared across requests; never run it concurrently.
     final result = _pending.then((_) async {
       final interpreter = await _load();
+      final labels = await _loadLabels();
+      final outputShape = interpreter.getOutputTensor(0).shape;
+      final outputSize =
+          outputShape.skip(1).fold<int>(1, (size, dim) => size * dim);
+      if (outputSize != labels.length) {
+        throw StateError(
+          'The model has $outputSize outputs but the bundled labels file has ${labels.length} labels.',
+        );
+      }
       return compute(_classifyInBackground,
           (address: interpreter.address, bytes: imageBytes, labels: labels),
           debugLabel: 'CalamansiCare image analysis');
     });
     _pending = result.then<void>((_) {}, onError: (Object _, StackTrace __) {});
     return result;
+  }
+
+  Future<List<String>> _loadLabels() => _labelsFuture ??= _readLabels();
+
+  Future<List<String>> _readLabels() async {
+    final contents =
+        await rootBundle.loadString('assets/labels_10class_retry.txt');
+    final labels = contents
+        .split(RegExp(r'\r?\n'))
+        .map((label) => label.trim())
+        .where((label) => label.isNotEmpty)
+        .toList(growable: false);
+    if (labels.join('\n') != _expectedLabels.join('\n')) {
+      throw StateError(
+        'The bundled labels file does not match the expected 10-class model output order.',
+      );
+    }
+    return labels;
   }
 
   static DiseasePrediction _classifyInBackground(
@@ -57,7 +96,12 @@ class DiseaseClassifier {
     }
     final height = inputShape[1];
     final width = inputShape[2];
-    final resized = image.copyResize(source, width: width, height: height);
+    final resized = image.copyResize(
+      source,
+      width: width,
+      height: height,
+      interpolation: image.Interpolation.linear,
+    );
     final inputType = interpreter.getInputTensor(0).type;
     final input = inputType == TensorType.uint8
         ? _uint8Input(resized, width, height)

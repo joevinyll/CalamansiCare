@@ -79,8 +79,18 @@ ConfidenceTier confidenceTier(double confidence) {
 const lowConfidenceWarningMessage =
     'Low Confidence: Please retake the photo closer to the leaf under better lighting.';
 const lowConfidenceRejectionMessage =
-    'Disease could not be identified. Please ensure the leaf lesion is centered and clear.';
+    'Image not recognized as a supported calamansi fruit or leaf. Please try a clear photo.';
+const unsupportedImageWarningMessage = lowConfidenceRejectionMessage;
 const reportAcceptanceConfidenceThreshold = 0.80;
+
+bool isAcceptedDiseasePrediction(DiseasePrediction prediction) =>
+    prediction.label != 'Others' &&
+    confidenceTier(prediction.confidence) == ConfidenceTier.accepted;
+
+String predictionRejectionMessage(DiseasePrediction prediction) =>
+    prediction.label == 'Others'
+        ? unsupportedImageWarningMessage
+        : lowConfidenceRejectionMessage;
 
 class AccountCreatedNeedsSignInException implements Exception {
   const AccountCreatedNeedsSignInException();
@@ -622,9 +632,9 @@ class AppText {
     },
     lowConfidenceRejectionMessage: {
       tagalog:
-          'Hindi matukoy ang sakit. Siguraduhing nasa gitna at malinaw ang bahaging apektado ng dahon.',
+          'Hindi nakilala ang larawan bilang suportadong bunga o dahon ng calamansi. Subukang kumuha ng malinaw na larawan.',
       cebuano:
-          'Dili matino ang sakit. Siguroha nga naa sa tunga ug klaro ang apektadong bahin sa dahon.',
+          'Wala mailhi ang hulagway isip suportadong bunga o dahon sa calamansi. Sulayi og kuha og klaro nga hulagway.',
     },
     'Scan a leaf from Home to see it here.': {
       tagalog: 'Mag-scan ng dahon mula sa Home para makita ito dito.',

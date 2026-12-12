@@ -475,15 +475,13 @@ class _CheckingScreenState extends State<CheckingScreen> {
   Future<void> _classifyImage() async {
     try {
       final bytes = await widget.imageFile.readAsBytes();
-      final prediction =
-          await DiseaseClassifier.instance.classify(bytes, diseaseLabels);
+      final prediction = await DiseaseClassifier.instance.classify(bytes);
 
-      if (confidenceTier(prediction.confidence) != ConfidenceTier.accepted) {
-        // Below the report confidence threshold: don't save this as a
-        // diagnosis, so unclear scans do not appear in History.
+      if (!isAcceptedDiseasePrediction(prediction)) {
+        // Unsupported or low-confidence scans must not be saved as diagnoses.
         if (mounted) {
           setState(() {
-            _error = lowConfidenceRejectionMessage;
+            _error = predictionRejectionMessage(prediction);
             _isAnalyzing = false;
           });
         }
@@ -658,8 +656,7 @@ class DiagnosisScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final shouldRetakePhoto =
-        prediction.confidence < reportAcceptanceConfidenceThreshold;
+    final shouldRetakePhoto = !isAcceptedDiseasePrediction(prediction);
     return ScreenFrame(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1614,6 +1611,7 @@ void showHistoryDetailSheet(
   final canRetryReport = diagnosisId != null && hasQueuedReport;
   final hasAnyReport = row['report_status'] != null;
   final canReportFromHistory = diagnosisId != null &&
+      disease != 'Others' &&
       !hasAnyReport &&
       confidence / 100 >= reportAcceptanceConfidenceThreshold;
   final reportEmail = row['report_email'] as String?;

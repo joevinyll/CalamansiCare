@@ -53,3 +53,4 @@ flutter:
     - assets/google-g.png
     # Put the exported TensorFlow Lite model at this path. See assets/README.md.
     - assets/model.tflite
+    - assets/labels_10class_retry.txt

@@ -15,8 +15,7 @@ const _batchIssueGroups = {
 
 String _batchResultLabel(BatchScanResult result) {
   if (result.prediction == null) return 'Could not scan';
-  if (confidenceTier(result.prediction!.confidence) !=
-      ConfidenceTier.accepted) {
+  if (!isAcceptedDiseasePrediction(result.prediction!)) {
     return 'Needs another scan';
   }
   if (result.id == null || result.error != null) return 'Could not save';

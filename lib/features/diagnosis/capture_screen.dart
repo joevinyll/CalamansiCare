@@ -575,14 +575,14 @@ class _BatchCheckingScreenState extends State<BatchCheckingScreen> {
         prediction = widget.classifyImage != null
             ? await widget.classifyImage!(file)
             : await DiseaseClassifier.instance
-                .classify(await file.readAsBytes(), diseaseLabels);
+                .classify(await file.readAsBytes());
         if (!mounted) return;
-        if (confidenceTier(prediction.confidence) != ConfidenceTier.accepted) {
+        if (!isAcceptedDiseasePrediction(prediction)) {
           setState(() => _results.add((
                 file: file,
                 prediction: prediction,
                 id: null,
-                error: lowConfidenceRejectionMessage
+                error: predictionRejectionMessage(prediction)
               )));
           continue;
         }
