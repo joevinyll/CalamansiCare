@@ -578,11 +578,12 @@ class _BatchCheckingScreenState extends State<BatchCheckingScreen> {
                 .classify(await file.readAsBytes());
         if (!mounted) return;
         if (!isAcceptedDiseasePrediction(prediction)) {
+          final rejectionMessage = predictionRejectionMessage(prediction);
           setState(() => _results.add((
                 file: file,
                 prediction: prediction,
                 id: null,
-                error: predictionRejectionMessage(prediction)
+                error: rejectionMessage
               )));
           continue;
         }
