@@ -6,9 +6,11 @@ import 'community_repository.dart';
 class CommunityFeedController extends ChangeNotifier {
   CommunityFeedController(this.repo, {this.own = false}) {
     _likesSubscription = repo.likes().listen((rows) {
-      _likedIds = rows.map((row) => row['post_id'] as String).toSet();
+      _likedIds = rows.map((row) => row['post_id']).whereType<String>().toSet();
+      _localLikes.removeWhere((id, liked) =>
+          !_liking.contains(id) && _likedIds.contains(id) == liked);
       for (final entry in _likeSignals.entries) {
-        entry.value.value = _likedIds.contains(entry.key);
+        entry.value.value = _isLiked(entry.key);
       }
     }, onError: (Object _) {});
     unawaited(refresh());
@@ -23,6 +25,8 @@ class CommunityFeedController extends ChangeNotifier {
   final _postSignals = <String, ValueNotifier<Map<String, dynamic>>>{};
   final _likeSignals = <String, ValueNotifier<bool>>{};
   Set<String> _likedIds = {};
+  final _localLikes = <String, bool>{};
+  final _liking = <String>{};
   StreamSubscription<List<Map<String, dynamic>>>? _likesSubscription;
   StreamSubscription<CommunityPostChange>? _changes;
   final _pending = <CommunityPostChange>[];
@@ -48,7 +52,31 @@ class CommunityFeedController extends ChangeNotifier {
   ValueListenable<Map<String, dynamic>> post(String id) =>
       _postSignals.putIfAbsent(id, () => ValueNotifier(_records[id]!));
   ValueListenable<bool> liked(String id) =>
-      _likeSignals.putIfAbsent(id, () => ValueNotifier(_likedIds.contains(id)));
+      _likeSignals.putIfAbsent(id, () => ValueNotifier(_isLiked(id)));
+
+  bool _isLiked(String id) => _localLikes[id] ?? _likedIds.contains(id);
+
+  Future<void> toggleLike(String id) async {
+    if (_disposed || !_liking.add(id)) return;
+    final previous = _localLikes[id];
+    final wasLiked = _isLiked(id);
+    _localLikes[id] = !wasLiked;
+    _likeSignals[id]?.value = !wasLiked;
+    try {
+      await repo.toggleLike(id, wasLiked);
+    } catch (_) {
+      if (previous == null) {
+        _localLikes.remove(id);
+      } else {
+        _localLikes[id] = previous;
+      }
+      rethrow;
+    } finally {
+      _liking.remove(id);
+      if (_localLikes[id] == _likedIds.contains(id)) _localLikes.remove(id);
+      if (!_disposed) _likeSignals[id]?.value = _isLiked(id);
+    }
+  }
 
   bool _setRecord(String id, Map<String, dynamic> row) {
     if (mapEquals(_records[id], row)) return false;

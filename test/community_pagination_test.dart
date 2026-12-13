@@ -13,6 +13,17 @@ class DeferredPageRepository extends FakeCommunityRepository {
       before == null ? super.postPage(own: own) : nextPage.future;
 }
 
+class DeferredLikeRepository extends FakeCommunityRepository {
+  final requests = <bool>[];
+  Completer<void> response = Completer<void>();
+
+  @override
+  Future<void> toggleLike(String id, bool liked, {bool comment = false}) {
+    requests.add(liked);
+    return response.future;
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   test('Refresh discards an older page that finishes late', () async {
@@ -91,6 +102,48 @@ void main() {
     expect(changed, 1);
     expect(other, 0);
     expect(listUpdates, 0);
+  });
+
+  test('Unlike updates immediately, ignores stale data and rolls back on error',
+      () async {
+    final repo = DeferredLikeRepository();
+    addTearDown(repo.close);
+    final feed = CommunityFeedController(repo);
+    addTearDown(feed.dispose);
+    await flush();
+    const id = 'post-1';
+    final heart = feed.liked(id);
+    final stale = [
+      {'post_id': id},
+      {'post_id': null, 'comment_id': 'comment-1'},
+    ];
+    repo.likeChanges.add(stale);
+    await flush();
+    expect(heart.value, isTrue);
+
+    final unlike = feed.toggleLike(id);
+    expect(heart.value, isFalse);
+    await feed.toggleLike(id);
+    expect(repo.requests, [true]);
+    repo.likeChanges.add(stale);
+    await flush();
+    expect(heart.value, isFalse);
+    repo.response.complete();
+    await unlike;
+    repo.likeChanges.add(stale);
+    await flush();
+    expect(heart.value, isFalse);
+    repo.likeChanges.add([]);
+    await flush();
+
+    repo.response = Completer<void>();
+    final like = feed.toggleLike(id);
+    expect(heart.value, isTrue);
+    final failed = expectLater(like, throwsStateError);
+    repo.response.completeError(StateError('offline'));
+    await failed;
+    expect(heart.value, isFalse);
+    expect(repo.requests, [true, false]);
   });
 
   test('Live edits still update active search membership', () async {

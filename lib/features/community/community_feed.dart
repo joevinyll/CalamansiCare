@@ -689,7 +689,12 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen>
                                               valueListenable:
                                                   _feed!.liked(post['id']),
                                               builder: (context, liked, _) =>
-                                                  _CommunityPostCard(repo: _repo!, post: post, liked: liked)))));
+                                                  _CommunityPostCard(
+                                                      repo: _repo!,
+                                                      post: post,
+                                                      liked: liked,
+                                                      toggleLike: () => _feed!
+                                                          .toggleLike(post['id']))))));
                     })),
             Positioned(
                 top: 4,
@@ -755,10 +760,12 @@ class _CommunityError extends StatelessWidget {
 
 class _CommunityPostCard extends StatefulWidget {
   const _CommunityPostCard(
-      {required this.repo, required this.post, required this.liked});
+      {required this.repo, required this.post, required this.liked,
+      required this.toggleLike});
   final CommunityRepository repo;
   final Map<String, dynamic> post;
   final bool liked;
+  final Future<void> Function() toggleLike;
   @override
   State<_CommunityPostCard> createState() => _CommunityPostCardState();
 }
@@ -921,14 +928,13 @@ class _CommunityPostCardState extends State<_CommunityPostCard> {
         Expanded(
             child: TextButton.icon(
                 icon: Icon(liked ? Icons.favorite : Icons.favorite_border,
-                    size: 19),
+                    size: 19, color: liked ? CcColors.red : CcColors.muted),
                 label: const Text('Like'),
                 onPressed: _busy
                     ? null
                     : () async {
                         setState(() => _busy = true);
-                        await _communityAction(context,
-                            () => widget.repo.toggleLike(p['id'], liked));
+                        await _communityAction(context, widget.toggleLike);
                         if (mounted) setState(() => _busy = false);
                       })),
         Expanded(
