@@ -196,8 +196,8 @@ void main() {
     await tester.scrollUntilVisible(find.text('Could not save'), 200,
         scrollable: find.byType(Scrollable).first);
     expect(find.text('Could not save'), findsOneWidget);
-    expect(find.text('Needs another scan'), findsNothing);
-    expect(find.textContaining('Retake these images'), findsNothing);
+    expect(find.text(unsupportedImageTitle), findsNothing);
+    expect(find.text(unsupportedImageWarningMessage), findsNothing);
     expect(tester.takeException(), isNull);
   });
   testWidgets('Batch shows image counts without percentages and photos expand',
@@ -227,12 +227,11 @@ void main() {
   testWidgets('Uncertain photos remain separate from accepted results',
       (tester) async {
     await showBatch(tester, uncertain: true);
-    await tester.scrollUntilVisible(find.text('Needs another scan'), 250,
+    await tester.scrollUntilVisible(find.text(unsupportedImageTitle), 250,
         scrollable: find.byType(Scrollable).first);
     expect(find.text('5 images'), findsWidgets);
     expect(
-        find.text(
-            'Retake these images in good lighting and keep the calamansi fruit or leaf clearly in focus.'),
+        find.text(unsupportedImageWarningMessage),
         findsOneWidget);
     expect(tester.takeException(), isNull);
   });

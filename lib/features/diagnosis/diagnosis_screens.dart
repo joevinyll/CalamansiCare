@@ -605,6 +605,12 @@ class _CheckingScreenState extends State<CheckingScreen> {
                           const SizedBox(height: 10),
                           const SmallPill('Offline model active'),
                         ] else ...[
+                          if (_error == unsupportedImageWarningMessage) ...[
+                            Text(context.t(unsupportedImageTitle),
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.w700)),
+                            const SizedBox(height: 4),
+                          ],
                           Text(
                             context.t(_error!),
                             style: const TextStyle(

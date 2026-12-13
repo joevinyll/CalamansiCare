@@ -426,7 +426,9 @@ class _BatchConditionState extends State<_BatchCondition> {
             padding: const EdgeInsets.only(top: 2, right: 12),
             child: Icon(Icons.circle, size: 18, color: color)),
         Expanded(
-            child: Text(context.t(label),
+            child: Text(context.t(label == 'Needs another scan'
+                    ? unsupportedImageTitle
+                    : label),
                 style: const TextStyle(
                     fontWeight: FontWeight.w600, fontSize: 16, height: 1.3))),
         const SizedBox(width: 6),
@@ -449,7 +451,7 @@ class _BatchConditionState extends State<_BatchCondition> {
                             'Could not scan' =>
                               'These images could not be processed. Try scanning them again.',
                             _ =>
-                              'Retake these images in good lighting and keep the calamansi fruit or leaf clearly in focus.',
+                              context.t(unsupportedImageWarningMessage),
                           },
                     style:
                         const TextStyle(color: CcColors.muted, fontSize: 13))),

@@ -78,8 +78,9 @@ ConfidenceTier confidenceTier(double confidence) {
 
 const lowConfidenceWarningMessage =
     'Low Confidence: Please retake the photo closer to the leaf under better lighting.';
+const unsupportedImageTitle = 'Unsupported Image';
 const lowConfidenceRejectionMessage =
-    'Image not recognized as a supported calamansi fruit or leaf. Please try a clear photo.';
+    'Please capture a clear, close-up photo of a calamansi leaf or fruit. Make sure the subject is well-lit and in focus.';
 const unsupportedImageWarningMessage = lowConfidenceRejectionMessage;
 const reportAcceptanceConfidenceThreshold = 0.80;
 
@@ -630,11 +631,15 @@ class AppText {
       cebuano:
           'Ubos nga Confidence: Kuhaa pag-usab ang litrato, mas duol sa dahon ug may igo nga suga.',
     },
+    unsupportedImageTitle: {
+      tagalog: 'Hindi suportadong larawan',
+      cebuano: 'Dili suportadong hulagway',
+    },
     lowConfidenceRejectionMessage: {
       tagalog:
-          'Hindi nakilala ang larawan bilang suportadong bunga o dahon ng calamansi. Subukang kumuha ng malinaw na larawan.',
+          'Kumuha ng malinaw at malapitang larawan ng dahon o bunga ng calamansi. Tiyaking maliwanag at nakapokus ang paksa.',
       cebuano:
-          'Wala mailhi ang hulagway isip suportadong bunga o dahon sa calamansi. Sulayi og kuha og klaro nga hulagway.',
+          'Pagkuha og klaro ug duol nga hulagway sa dahon o bunga sa calamansi. Siguroha nga hayag ug naka-focus ang kuhaan.',
     },
     'Scan a leaf from Home to see it here.': {
       tagalog: 'Mag-scan ng dahon mula sa Home para makita ito dito.',
